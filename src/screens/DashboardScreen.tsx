@@ -91,7 +91,7 @@ const DashboardScreen = () => {
     overall: { total: 0, cash: 0, upi: 0 }
   });
   const [orders, setOrders] = useState<Order[]>([]);
-  
+
   const todayScrollViewRef = React.useRef<ScrollView>(null);
   const monthScrollViewRef = React.useRef<ScrollView>(null);
   const yearScrollViewRef = React.useRef<ScrollView>(null);
@@ -102,11 +102,11 @@ const DashboardScreen = () => {
       setError(null);
 
       const [todayRes, monthRes, yearRes, itemSalesRes, ordersRes] = await Promise.all([
-        fetch('http://66.103.210.129:8777/demo/api/sales/today/'),
-        fetch('http://66.103.210.129:8777/demo/api/sales/this-month/'),
-        fetch('http://66.103.210.129:8777/demo/api/sales/this-year/'),
-        fetch('http://66.103.210.129:8777/demo/api/yesterday-sales/'),
-        fetch('http://66.103.210.129:8777/demo/orders/')
+        fetch('http://148.230.82.6:8777/demo/api/sales/today/'),
+        fetch('http://148.230.82.6:8777/demo/api/sales/this-month/'),
+        fetch('http://148.230.82.6:8777/demo/api/sales/this-year/'),
+        fetch('http://148.230.82.6:8777/demo/api/yesterday-sales/'),
+        fetch('http://148.230.82.6:8777/demo/orders/')
       ]);
 
       if (!todayRes.ok || !monthRes.ok || !yearRes.ok || !itemSalesRes.ok || !ordersRes.ok) {
@@ -137,7 +137,7 @@ const DashboardScreen = () => {
 
       // Set month data directly
       setMonthData(monthJson);
-      
+
       // Set item sales data
       setItemSales(itemSalesJson);
 
@@ -208,15 +208,15 @@ const DashboardScreen = () => {
     try {
       setItemLoading(true);
       const response = await fetch(
-        `http://66.103.210.129:8777/demo/api/sales/item-hourly/${encodeURIComponent(itemName)}/`
+        `http://148.230.82.6:8777/demo/api/sales/item-hourly/${encodeURIComponent(itemName)}/`
       );
-      
+
       if (!response.ok) {
         throw new Error('Failed to fetch item data');
       }
-      
+
       const data = await response.json();
-      
+
       // Process the hourly data
       if (data.labels && data.labels.length > 0) {
         const processedData = {
@@ -277,7 +277,7 @@ const DashboardScreen = () => {
 
   const getPeakHour = () => {
     if (!itemHourlyData || !itemHourlyData.datasets[0].data.length) return 'N/A';
-    
+
     const maxValue = Math.max(...itemHourlyData.datasets[0].data);
     const peakIndex = itemHourlyData.datasets[0].data.indexOf(maxValue);
     return itemHourlyData.labels[peakIndex] || 'N/A';
@@ -297,7 +297,7 @@ const DashboardScreen = () => {
       // Calculate scroll position to show the end of the data (most recent)
       const scrollWidth = todayData.labels.length * 50;
       setTimeout(() => {
-        todayScrollViewRef.current?.scrollTo({x: scrollWidth, animated: false});
+        todayScrollViewRef.current?.scrollTo({ x: scrollWidth, animated: false });
       }, 100);
     }
   }, [todayData]);
@@ -307,7 +307,7 @@ const DashboardScreen = () => {
       // Calculate scroll position to show the end of the data (most recent)
       const scrollWidth = monthData.labels.length * 40;
       setTimeout(() => {
-        monthScrollViewRef.current?.scrollTo({x: scrollWidth, animated: false});
+        monthScrollViewRef.current?.scrollTo({ x: scrollWidth, animated: false });
       }, 100);
     }
   }, [monthData]);
@@ -317,7 +317,7 @@ const DashboardScreen = () => {
       // Calculate scroll position to show the end of the data (most recent)
       const scrollWidth = yearData.labels.length * 60;
       setTimeout(() => {
-        yearScrollViewRef.current?.scrollTo({x: scrollWidth, animated: false});
+        yearScrollViewRef.current?.scrollTo({ x: scrollWidth, animated: false });
       }, 100);
     }
   }, [yearData]);
@@ -423,20 +423,20 @@ const DashboardScreen = () => {
     >
       {/* Revenue Summary Cards */}
       <View style={styles.revenueContainer}>
-        <RevenueCard 
-          title="Today's Revenue" 
-          data={revenueData.today} 
-          icon="today" 
+        <RevenueCard
+          title="Today's Revenue"
+          data={revenueData.today}
+          icon="today"
         />
-        <RevenueCard 
-          title="Yesterday's Revenue" 
-          data={revenueData.yesterday} 
-          icon="event" 
+        <RevenueCard
+          title="Yesterday's Revenue"
+          data={revenueData.yesterday}
+          icon="event"
         />
-        <RevenueCard 
-          title="Overall Revenue" 
-          data={revenueData.overall} 
-          icon="assessment" 
+        <RevenueCard
+          title="Overall Revenue"
+          data={revenueData.overall}
+          icon="assessment"
         />
       </View>
 
@@ -485,7 +485,7 @@ const DashboardScreen = () => {
           <Icon name="list-alt" size={20} color="#6C63FF" />
           <Text style={styles.tableTitle}>Yesterday's Item Sales</Text>
         </View>
-        
+
         {itemSales.length > 0 ? (
           <DataTable>
             <DataTable.Header>
@@ -495,8 +495,8 @@ const DashboardScreen = () => {
             </DataTable.Header>
 
             {itemSales.map((item, index) => (
-              <TouchableOpacity 
-                key={index} 
+              <TouchableOpacity
+                key={index}
                 onPress={() => handleItemPress(item.item)}
                 activeOpacity={0.7}
               >
@@ -651,14 +651,14 @@ const DashboardScreen = () => {
                 <Icon name="close" size={24} color="#6C63FF" />
               </Pressable>
             </View>
-            
+
             {itemLoading ? (
               <View style={styles.modalLoader}>
                 <ActivityIndicator size="large" color="#6C63FF" />
               </View>
             ) : itemHourlyData ? (
               <>
-                <ScrollView 
+                <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.modalChartContainer}

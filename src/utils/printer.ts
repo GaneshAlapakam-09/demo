@@ -1,3 +1,4 @@
+// printer.ts
 import BluetoothSerial, { BluetoothDevice } from 'react-native-bluetooth-classic';
 
 type OrderItem = {
@@ -8,17 +9,22 @@ type OrderItem = {
   quantity: number;
 };
 
+type ReceiptWidth = '2inch' | '3inch';
+
 // Cafe information constants
 const CAFE_INFO = {
   name: 'Nellai Thati Bellam Coffee',
   address: 'Nagari Road Puttur-AP',
   phone: '8019999973',
-  gst: '37HDXPM9792N1ZU'
+  gst: 'GST : 37HDXPM9792N1ZU'
 };
 
-/**
- * Get the name of the currently connected Bluetooth printer
- */
+// Line lengths for different receipt widths
+const LINE_LENGTHS = {
+  '2inch': 32,
+  '3inch': 48
+};
+
 export const getPrinterName = async (): Promise<string | null> => {
   try {
     const devices = await BluetoothSerial.getConnectedDevices();
@@ -29,9 +35,6 @@ export const getPrinterName = async (): Promise<string | null> => {
   }
 };
 
-/**
- * Check if any Bluetooth printer is currently connected
- */
 export const isPrinterConnected = async (): Promise<boolean> => {
   try {
     const devices = await BluetoothSerial.getConnectedDevices();
@@ -42,9 +45,6 @@ export const isPrinterConnected = async (): Promise<boolean> => {
   }
 };
 
-/**
- * Get the currently connected printer device
- */
 export const getConnectedPrinter = async (): Promise<BluetoothDevice | null> => {
   try {
     const devices = await BluetoothSerial.getConnectedDevices();
@@ -55,10 +55,7 @@ export const getConnectedPrinter = async (): Promise<BluetoothDevice | null> => 
   }
 };
 
-/**
- * Format long product names by word wrapping
- */
-const formatProductName = (name: string, maxLength: number = 16): string[] => {
+const formatProductName = (name: string, maxLength: number): string[] => {
   if (name.length <= maxLength) return [name];
   
   const words = name.split(' ');
@@ -77,11 +74,8 @@ const formatProductName = (name: string, maxLength: number = 16): string[] => {
   return lines;
 };
 
-/**
- * Format each line of the receipt with proper alignment
- */
-const formatLine = (name: string, qty: number, total: number): string => {
-  const maxNameLength = 16;
+const formatLine = (name: string, qty: number, total: number, lineLength: number): string => {
+  const maxNameLength = lineLength - 15; // Space for qty and price
   const nameLines = formatProductName(name, maxNameLength);
   const qtyStr = qty.toString().padStart(3);
   const totalStr = total.toFixed(2).padStart(10);
@@ -100,9 +94,6 @@ const formatLine = (name: string, qty: number, total: number): string => {
   return formattedLines;
 };
 
-/**
- * Get current India time in formatted string
- */
 const getIndiaTime = (): string => {
   const options: Intl.DateTimeFormatOptions = {
     timeZone: 'Asia/Kolkata',
@@ -116,22 +107,21 @@ const getIndiaTime = (): string => {
   return new Date().toLocaleString('en-IN', options);
 };
 
-/**
- * Center align text by adding proper padding
- */
-const centerText = (text: string, lineLength: number = 32): string => {
+const centerText = (text: string, lineLength: number): string => {
   const spaces = Math.max(0, lineLength - text.length);
   const leftSpaces = Math.floor(spaces / 2);
   return ' '.repeat(leftSpaces) + text;
 };
 
-/**
- * Send a formatted receipt to the connected Bluetooth printer
- */
+const createDivider = (lineLength: number): string => {
+  return '-'.repeat(lineLength) + '\n';
+};
+
 export const printReceipt = async (
   orderItems: OrderItem[],
   total: number,
-  paymentMode: string
+  paymentMode: string,
+  receiptWidth: ReceiptWidth = '2inch'
 ): Promise<void> => {
   try {
     const printer = await getConnectedPrinter();
@@ -139,46 +129,47 @@ export const printReceipt = async (
       throw new Error('No printer connected');
     }
 
+    const lineLength = LINE_LENGTHS[receiptWidth];
     let receipt = '';
     receipt += '\x1B\x40'; // Initialize printer
     
     // Cafe header
     receipt += '\x1B\x21\x08'; // Emphasized mode
-    receipt += centerText(CAFE_INFO.name) + '\n';
+    receipt += centerText(CAFE_INFO.name, lineLength) + '\n';
     receipt += '\x1B\x21\x00'; // Normal text
-    receipt += centerText(CAFE_INFO.address) + '\n';
-    receipt += `GST : ${centerText(CAFE_INFO.gst)}\n`;
-    receipt += centerText(getIndiaTime()) + '\n\n';
+    receipt += centerText(CAFE_INFO.address, lineLength) + '\n';
+    receipt += `${centerText(CAFE_INFO.gst, lineLength)}\n`;
+    receipt += centerText(getIndiaTime(), lineLength) + '\n';
     
     // Receipt header
     receipt += '\x1B\x21\x08'; // Emphasized mode
-    receipt += '     *** ORDER RECEIPT ***\n\n';
+    receipt += centerText('*** ORDER RECEIPT ***', lineLength) + '\n';
     receipt += '\x1B\x21\x00'; // Normal text
     
-    receipt += '-------------------------------\n';
-    receipt += 'Item              Qty     Total\n';
-    receipt += '-------------------------------\n';
+    receipt += createDivider(lineLength);
+    receipt += 'Item'.padEnd(lineLength - 15) + 'Qty     Total\n';
+    receipt += createDivider(lineLength);
 
     // Order items
     orderItems.forEach(({ product, quantity }) => {
-      receipt += formatLine(product.name, quantity, product.price * quantity);
+      receipt += formatLine(product.name, quantity, product.price * quantity, lineLength);
     });
 
-    receipt += '-------------------------------\n';
+    receipt += createDivider(lineLength);
     
     // Total
     const totalLabel = `TOTAL (${paymentMode})`;
     const totalAmount = `Rs.${total.toFixed(2)}`;
-    const totalSpaces = 32 - totalLabel.length - totalAmount.length;
+    const totalSpaces = lineLength - totalLabel.length - totalAmount.length;
     
     receipt += '\x1B\x21\x08'; // Emphasized on
     receipt += totalLabel + ' '.repeat(Math.max(1, totalSpaces)) + totalAmount + '\n';
     receipt += '\x1B\x21\x00'; // Emphasized off
     
     // Footer
-    receipt += '-------------------------------\n';
-    receipt += centerText('Thank you! Visit again.') + '\n';
-    receipt += '\n\n\n\x1D\x56\x41\x03'; // Partial cut
+    receipt += createDivider(lineLength);
+    receipt += centerText('Thank you! Visit again.', lineLength) + '\n';
+    receipt += '\n\n\n\n\x1D\x56\x41\x03'; // Partial cut
 
     await BluetoothSerial.writeToDevice(printer.address, receipt);
   } catch (error) {
@@ -187,9 +178,6 @@ export const printReceipt = async (
   }
 };
 
-/**
- * Disconnect from current printer
- */
 export const disconnectPrinter = async (): Promise<boolean> => {
   try {
     const printer = await getConnectedPrinter();

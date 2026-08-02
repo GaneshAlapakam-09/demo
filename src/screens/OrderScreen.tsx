@@ -36,6 +36,7 @@ type OrderItem = {
 };
 
 type PaymentMode = 'Cash' | 'UPI';
+type ReceiptWidth = '2inch' | '3inch';
 
 const { width } = Dimensions.get('window');
 const isWideScreen = width > 425;
@@ -102,11 +103,37 @@ const PaymentButton = ({
   </TouchableOpacity>
 );
 
+const ReceiptWidthButton = ({ 
+  width, 
+  currentWidth, 
+  onPress 
+}: { 
+  width: ReceiptWidth; 
+  currentWidth: ReceiptWidth; 
+  onPress: () => void 
+}) => (
+  <TouchableOpacity
+    style={[
+      styles.receiptWidthButton,
+      currentWidth === width && styles.receiptWidthButtonSelected
+    ]}
+    onPress={onPress}
+  >
+    <Text style={[
+      styles.receiptWidthButtonText,
+      currentWidth === width && styles.receiptWidthButtonTextSelected
+    ]}>
+      {width}
+    </Text>
+  </TouchableOpacity>
+);
+
 export default function OrderScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const [products, setProducts] = useState<Product[]>([]);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('Cash');
+  const [receiptWidth, setReceiptWidth] = useState<ReceiptWidth>('2inch');
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
@@ -361,7 +388,7 @@ export default function OrderScreen() {
         : saveOrderOffline(orderData);
 
       const printingPromise = printerStatus
-        ? printReceipt(orderItems, total, paymentMode).catch(err => {
+        ? printReceipt(orderItems, total, paymentMode, receiptWidth).catch(err => {
             console.error('Print error:', err);
             throw new Error('Printing failed');
           })
@@ -395,7 +422,6 @@ export default function OrderScreen() {
   const renderOrderItem = ({ item }: { item: OrderItem }) => (
     <View style={styles.orderItem}>
       {isWideScreen ? (
-        // Wide screen layout (all in one row)
         <View style={styles.wideOrderRow}>
           <View style={styles.itemNameAndPrice}>
             <Text style={styles.orderItemName} numberOfLines={1}>
@@ -431,7 +457,6 @@ export default function OrderScreen() {
           </View>
         </View>
       ) : (
-        // Narrow screen layout (two rows)
         <>
           <View style={styles.orderItemTopRow}>
             <View style={styles.itemNameAndPrice}>
@@ -556,6 +581,22 @@ export default function OrderScreen() {
                 mode="UPI" 
                 currentMode={paymentMode} 
                 onPress={() => setPaymentMode('UPI')} 
+              />
+            </View>
+          </View>
+
+          <View style={styles.receiptWidthSection}>
+            <Text style={styles.sectionTitle}>Receipt Width</Text>
+            <View style={styles.receiptWidthButtonsContainer}>
+              <ReceiptWidthButton 
+                width="2inch" 
+                currentWidth={receiptWidth} 
+                onPress={() => setReceiptWidth('2inch')} 
+              />
+              <ReceiptWidthButton 
+                width="3inch" 
+                currentWidth={receiptWidth} 
+                onPress={() => setReceiptWidth('3inch')} 
               />
             </View>
           </View>
@@ -687,6 +728,9 @@ const styles = StyleSheet.create({
   paymentSection: {
     marginBottom: 16,
   },
+  receiptWidthSection: {
+    marginBottom: 16,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
@@ -694,6 +738,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   paymentButtonsContainer: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+  },
+  receiptWidthButtonsContainer: {
     flexDirection: 'row',
     gap: 10,
     marginTop: 8,
@@ -714,6 +763,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   paymentButtonTextSelected: {
+    color: '#fff',
+  },
+  receiptWidthButton: {
+    flex: 1,
+    backgroundColor: '#f0f0f0',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  receiptWidthButtonSelected: {
+    backgroundColor: '#3498db',
+  },
+  receiptWidthButtonText: {
+    fontSize: 16,
+    color: '#333',
+    fontWeight: '600',
+  },
+  receiptWidthButtonTextSelected: {
     color: '#fff',
   },
   orderSummary: {
